@@ -1,0 +1,154 @@
+:root {
+  /* Core Neutral & Accent Tokens (Light Default — Editorial Paper) */
+  --bg-paper: #F7F5F0;
+  --bg-surface: #FFFFFF;
+  --bg-muted: #EFECE4;
+  --bg-hover: #E7E3D9;
+
+  --text-ink: #1A1B1E;
+  --text-secondary: #555863;
+
+  --border-hairline: #DEDAD0;
+  --border-strong: #C5C0B4;
+
+  --accent: #1E40AF;
+  --accent-hover: #17338D;
+  --accent-contrast: #FFFFFF;
+  --accent-tint: rgba(30, 64, 175, 0.08);
+
+  /* Semantic Grading & Flags Only */
+  --sem-correct: #166534;
+  --sem-correct-bg: rgba(22, 101, 52, 0.08);
+  --sem-correct-border: rgba(22, 101, 52, 0.35);
+
+  --sem-wrong: #991B1B;
+  --sem-wrong-bg: rgba(153, 27, 27, 0.07);
+  --sem-wrong-border: rgba(153, 27, 27, 0.35);
+
+  --sem-flag: #9A5B13;
+  --sem-flag-bg: rgba(154, 91, 19, 0.09);
+  --sem-flag-border: rgba(154, 91, 19, 0.38);
+
+  /* Typography */
+  --font-serif: 'Frank Ruhl Libre', Georgia, 'Times New Roman', serif;
+  --font-sans: 'IBM Plex Sans Hebrew', 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Tight Editorial Radii */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* Elevation: Floating Popover & Drawers ONLY */
+  --shadow-floating: 0 10px 28px rgba(26, 27, 30, 0.14), 0 2px 6px rgba(26, 27, 30, 0.08);
+  --backdrop-scrim: rgba(26, 27, 30, 0.42);
+
+  /* Layers */
+  --z-topbar: 20;
+  --z-popover: 35;
+  --z-drawer: 50;
+}
+
+[data-theme="dark"] {
+  --bg-paper: #131417;
+  --bg-surface: #1B1D22;
+  --bg-muted: #23262D;
+  --bg-hover: #2C3039;
+
+  --text-ink: #ECEAE4;
+  --text-secondary: #9DA2AE;
+
+  --border-hairline: #2E323B;
+  --border-strong: #434855;
+
+  --accent: #6B96FF;
+  --accent-hover: #89ACFF;
+  --accent-contrast: #0E1320;
+  --accent-tint: rgba(107, 150, 255, 0.13);
+
+  --sem-correct: #34D399;
+  --sem-correct-bg: rgba(52, 211, 153, 0.11);
+  --sem-correct-border: rgba(52, 211, 153, 0.36);
+
+  --sem-wrong: #F87171;
+  --sem-wrong-bg: rgba(248, 113, 113, 0.11);
+  --sem-wrong-border: rgba(248, 113, 113, 0.36);
+
+  --sem-flag: #FBBF24;
+  --sem-flag-bg: rgba(251, 191, 36, 0.11);
+  --sem-flag-border: rgba(251, 191, 36, 0.36);
+
+  --shadow-floating: 0 12px 32px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.32);
+  --backdrop-scrim: rgba(0, 0, 0, 0.62);
+}
+
+/* Text Font Presets */
+[data-text-font="ibm-plex"] {
+  --font-sans: 'IBM Plex Sans Hebrew', 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Frank Ruhl Libre', Georgia, 'Times New Roman', serif;
+}
+
+[data-text-font="heebo"] {
+  --font-sans: 'Heebo', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Heebo', system-ui, -apple-system, sans-serif;
+}
+
+[data-text-font="assistant"] {
+  --font-sans: 'Assistant', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Assistant', system-ui, -apple-system, sans-serif;
+}
+
+[data-text-font="rubik"] {
+  --font-sans: 'Rubik', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Rubik', system-ui, -apple-system, sans-serif;
+}
+
+[data-text-font="noto-sans"] {
+  --font-sans: 'Noto Sans Hebrew', 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Noto Sans Hebrew', 'IBM Plex Sans', sans-serif;
+}
+
+[data-text-font="frank-ruhl"] {
+  --font-sans: 'Frank Ruhl Libre', Georgia, 'Times New Roman', serif;
+  --font-serif: 'Frank Ruhl Libre', Georgia, 'Times New Roman', serif;
+}
+
+[data-text-font="david-libre"] {
+  --font-sans: 'David Libre', Georgia, 'Times New Roman', serif;
+  --font-serif: 'David Libre', Georgia, 'Times New Roman', serif;
+}
+
+[data-text-font="system"] {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --font-serif: Georgia, 'Times New Roman', serif;
+}
+
+/* Math Font Presets */
+[data-math-font="stix-two"] {
+  --font-math: 'STIX Two Text', 'STIX Two Math', 'Times New Roman', KaTeX_Main, serif;
+}
+
+[data-math-font="cambria"] {
+  --font-math: 'Cambria Math', 'Cambria', 'STIX Two Text', KaTeX_Main, serif;
+}
+
+[data-math-font="sans-math"] {
+  --font-math: 'Fira Sans', 'IBM Plex Sans', KaTeX_SansSerif, sans-serif;
+}
+
+[data-math-font="garamond-math"] {
+  --font-math: 'EB Garamond', 'STIX Two Text', KaTeX_Main, serif;
+}
+
+[data-math-font="mono-math"] {
+  --font-math: 'IBM Plex Mono', KaTeX_Typewriter, monospace;
+}

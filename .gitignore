@@ -1,0 +1,7 @@
+node_modules/
+dist/
+tools/__pycache__/
+*.pyc
+.DS_Store
+links.html
+links.md
