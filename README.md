@@ -6,13 +6,11 @@ A static, zero-backend interactive quiz viewer and study launcher for Markdown +
 
 ## One-Time GitHub Pages Setup
 
-1. **Create a GitHub repository** and push this project to the `main` branch.
-2. **Enable GitHub Pages via GitHub Actions:**
+1. **Create a GitHub repository** and push this project to `main` (and built `dist/` to `gh-pages`, or use GitHub Actions).
+2. **Enable GitHub Pages:**
    - Open your repository on GitHub and go to **Settings → Pages**.
-   - Under **Build and deployment → Source**, select **GitHub Actions**.
-3. **Trigger or wait for the workflow:**
-   - Pushing to `main` automatically runs [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), or you can trigger it manually from the **Actions** tab (**Run workflow**).
-4. **Configure your deployed site URL** for the Python link generator in [`tools/config.json`](tools/config.json):
+   - Under **Build and deployment → Source**, select **Deploy from a branch**, choose **`gh-pages`** and **`/ (root)`**, and click **Save** (or select **GitHub Actions** if using a workflow).
+3. **Configure your deployed site URL** for the Python link generator in [`tools/config.json`](tools/config.json):
    ```json
    {
      "default_base_url": "https://puehnui.github.io/Site-Interactive/"
