@@ -34,7 +34,7 @@ export const DEFAULT_SETTINGS: QuizSettings = {
   directionOverride: 'auto',
   examMinutes: null,
   theme: 'light',
-  textFont: 'ibm-plex',
+  textFont: 'heebo',
   mathFont: 'computer-modern',
 };
 
@@ -98,7 +98,7 @@ export function loadSettings(): QuizSettings {
       theme: parsed.theme === 'dark' ? 'dark' : 'light',
       textFont: parsed.textFont && VALID_TEXT_FONTS.has(parsed.textFont)
         ? parsed.textFont
-        : 'ibm-plex',
+        : 'heebo',
       mathFont: parsed.mathFont && VALID_MATH_FONTS.has(parsed.mathFont)
         ? parsed.mathFont
         : 'computer-modern',

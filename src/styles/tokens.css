@@ -29,9 +29,9 @@
   --sem-flag-bg: rgba(154, 91, 19, 0.09);
   --sem-flag-border: rgba(154, 91, 19, 0.38);
 
-  /* Typography */
-  --font-serif: 'Frank Ruhl Libre', Georgia, 'Times New Roman', serif;
-  --font-sans: 'IBM Plex Sans Hebrew', 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  /* Typography (Heebo default, overridden by [data-text-font]) */
+  --font-serif: 'Heebo', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Heebo', system-ui, -apple-system, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Tight Editorial Radii */

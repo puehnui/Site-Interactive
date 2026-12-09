@@ -39,7 +39,10 @@ function resolveRouteFromHash(rawHash: string): LoadedRoute {
   }
   try {
     const bundle = decodeBundle(rawHash);
-    const payload = cleaned.startsWith('v1.') || cleaned.startsWith('?d=') ? cleaned : `v1.${cleaned}`;
+    const payload =
+      cleaned.startsWith('v2.') || cleaned.startsWith('v1.') || cleaned.startsWith('?d=')
+        ? cleaned
+        : `v1.${cleaned}`;
     const quizId = computeQuizId(payload);
     const quiz = parseQuiz(bundle, quizId);
     if (quiz.questions.length === 0) {

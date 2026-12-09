@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate compressed #v1.<base64url> quiz URLs compatible with src/lib/codec.ts.
+"""Generate compressed WhatsApp-safe #v2.<token> quiz URLs compatible with src/lib/codec.ts.
 
 Uses Python 3 standard library only (zero third-party dependencies).
 """
@@ -23,10 +23,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal, Sequence
 
-PAYLOAD_PREFIX = "v1."
+PAYLOAD_PREFIX = "v2."
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent / "config.json"
 
 _B64URL_RE = re.compile(r"^[A-Za-z0-9_-]+={0,2}$")
+_WHATSAPP_SAFE_RE = re.compile(r"^[A-Za-z0-9-]+$")
 _QUESTION_HEADING_RE = re.compile(
     r"^###\s+(?:שאלה|Question|Q)\s*\d+", re.MULTILINE
 )
@@ -86,6 +87,37 @@ def _b64url_encode(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
 
 
+def _escape_whatsapp_safe(b64url: str) -> str:
+    """Escape '-' and '_' so links never contain '_', '__', '*', '**', or '~'."""
+    return b64url.replace("-", "-a").replace("_", "-b")
+
+
+def _unescape_whatsapp_safe(token: str) -> str:
+    """Decode a v2 WhatsApp-safe token back into unpadded base64url."""
+    if not token or not _WHATSAPP_SAFE_RE.fullmatch(token):
+        raise ValueError("Payload contains invalid characters for v2 WhatsApp-safe encoding.")
+    out: list[str] = []
+    i = 0
+    n = len(token)
+    while i < n:
+        ch = token[i]
+        if ch != "-":
+            out.append(ch)
+            i += 1
+            continue
+        if i + 1 >= n:
+            raise ValueError(f"Truncated v2 escape sequence at position {i}.")
+        nxt = token[i + 1]
+        if nxt == "a":
+            out.append("-")
+        elif nxt == "b":
+            out.append("_")
+        else:
+            raise ValueError(f"Invalid v2 escape sequence '-{nxt}' at position {i}.")
+        i += 2
+    return "".join(out)
+
+
 def _b64url_decode(token: str) -> bytes:
     """Decode strict base64url string (with or without '=' padding)."""
     if not token or not _B64URL_RE.fullmatch(token):
@@ -112,21 +144,21 @@ def _build_single_envelope(combined_md: str) -> bytes:
 
 
 def encode_pair(questions_md: str, solutions_md: str) -> str:
-    """Encode a Questions.md + Solutions.md pair into 'v1.<base64url>'."""
+    """Encode a Questions.md + Solutions.md pair into WhatsApp-safe 'v2.<token>'."""
     envelope = _build_pair_envelope(questions_md, solutions_md)
     compressed = _deflate_raw(envelope)
-    return f"{PAYLOAD_PREFIX}{_b64url_encode(compressed)}"
+    return f"{PAYLOAD_PREFIX}{_escape_whatsapp_safe(_b64url_encode(compressed))}"
 
 
 def encode_single(combined_md: str) -> str:
-    """Encode a single combined Markdown quiz into 'v1.<base64url>'."""
+    """Encode a single combined Markdown quiz into WhatsApp-safe 'v2.<token>'."""
     envelope = _build_single_envelope(combined_md)
     compressed = _deflate_raw(envelope)
-    return f"{PAYLOAD_PREFIX}{_b64url_encode(compressed)}"
+    return f"{PAYLOAD_PREFIX}{_escape_whatsapp_safe(_b64url_encode(compressed))}"
 
 
 def _extract_b64_token(hash_or_payload: str) -> str:
-    """Extract the base64url body from URL, #v1.<b64>, v1.<b64>, ?d=<b64>, or bare <b64>."""
+    """Extract standard base64url from URL, #v2.<tok>, #v1.<b64>, ?d=<b64>, or bare <b64>."""
     raw = hash_or_payload.strip()
     if not raw:
         raise ValueError("Payload string is empty.")
@@ -166,11 +198,17 @@ def _extract_b64_token(hash_or_payload: str) -> str:
     version_match = re.match(r"^(v\d+)\.(.*)$", candidate)
     if version_match:
         version_prefix, body = version_match.groups()
-        if version_prefix != "v1":
-            raise ValueError(f"Unsupported payload version '{version_prefix}' (expected 'v1').")
-        if not body:
-            raise ValueError("Payload body after 'v1.' is empty.")
-        return body
+        if version_prefix == "v2":
+            if not body:
+                raise ValueError("Payload body after 'v2.' is empty.")
+            return _unescape_whatsapp_safe(body)
+        if version_prefix == "v1":
+            if not body:
+                raise ValueError("Payload body after 'v1.' is empty.")
+            return body
+        raise ValueError(
+            f"Unsupported payload version '{version_prefix}' (expected 'v2' or 'v1')."
+        )
 
     return candidate
 

@@ -225,10 +225,12 @@ export function SettingsDrawer({
               value={settings.textFont}
               onChange={(e) => onUpdateSettings({ textFont: e.target.value as TextFontId })}
             >
-              <option value="ibm-plex">
-                {isRtl ? 'IBM Plex Sans Hebrew + Frank Ruhl (ברירת מחדל)' : 'IBM Plex Sans + Frank Ruhl (Default)'}
+              <option value="heebo">
+                {isRtl ? 'Heebo (ברירת מחדל — עברית נקייה ומודרנית)' : 'Heebo (Default)'}
               </option>
-              <option value="heebo">{isRtl ? 'Heebo (עברית נקייה ומודרנית)' : 'Heebo'}</option>
+              <option value="ibm-plex">
+                {isRtl ? 'IBM Plex Sans Hebrew + Frank Ruhl' : 'IBM Plex Sans + Frank Ruhl'}
+              </option>
               <option value="assistant">{isRtl ? 'Assistant (קריא ורך לעין)' : 'Assistant'}</option>
               <option value="rubik">{isRtl ? 'Rubik (גאומטרי עגלגל)' : 'Rubik'}</option>
               <option value="noto-sans">{isRtl ? 'Noto Sans Hebrew' : 'Noto Sans'}</option>

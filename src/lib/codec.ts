@@ -103,8 +103,42 @@ function buildEnvelope(bundle: QuizBundle): Uint8Array {
   return concatBytes([header, cBytes]);
 }
 
-/** Extract the raw base64url token from #v1.<b64>, v1.<b64>, ?d=<b64>, full URL, or bare <b64>. */
-function extractEncodedToken(hashOrPayload: string): string {
+/**
+ * Escape base64url ('-', '_') into WhatsApp-safe tokens without '_', '*', or '~':
+ * '-' -> '-a', '_' -> '-b' (no consecutive hyphens, never ends with '-').
+ */
+function encodeWhatsappSafe(b64url: string): string {
+  return b64url.replace(/[-_]/g, (ch) => (ch === '-' ? '-a' : '-b'));
+}
+
+/** Decode a v2 WhatsApp-safe token back into standard unpadded base64url. */
+function decodeWhatsappSafe(token: string): string {
+  if (!token || !/^[A-Za-z0-9-]+$/.test(token)) {
+    throw new Error('Invalid character in v2 quiz link payload.');
+  }
+  let out = '';
+  for (let i = 0; i < token.length; i++) {
+    const ch = token[i];
+    if (ch !== '-') {
+      out += ch;
+      continue;
+    }
+    const next = token[i + 1];
+    if (next === 'a') {
+      out += '-';
+      i++;
+    } else if (next === 'b') {
+      out += '_';
+      i++;
+    } else {
+      throw new Error(`Invalid v2 escape sequence at position ${i}.`);
+    }
+  }
+  return out;
+}
+
+/** Extract version and token from #v2.<tok>, #v1.<b64>, ?d=<b64>, full URL, or bare <b64>. */
+function extractEncodedToken(hashOrPayload: string): { version: 'v1' | 'v2'; token: string } {
   let raw = hashOrPayload.trim();
   if (!raw) {
     throw new Error('Quiz link payload is empty.');
@@ -124,29 +158,36 @@ function extractEncodedToken(hashOrPayload: string): string {
     raw = dVal.trim();
   }
 
+  if (raw.startsWith('v2.')) {
+    return { version: 'v2', token: raw.slice(3) };
+  }
+
   if (raw.startsWith('v1.')) {
-    return raw.slice(3);
+    return { version: 'v1', token: raw.slice(3) };
   }
 
   const versionMatch = raw.match(/^(v\d+)\./);
   if (versionMatch) {
-    throw new Error(`Unsupported quiz payload version "${versionMatch[1]}". Expected "v1".`);
+    throw new Error(
+      `Unsupported quiz payload version "${versionMatch[1]}". Expected "v2" or "v1".`,
+    );
   }
 
-  return raw;
+  return { version: 'v1', token: raw };
 }
 
-/** Encode a QuizBundle into "v1.<base64url_no_padding>" using raw RFC 1951 deflate level 9. */
+/** Encode a QuizBundle into WhatsApp-safe "v2.<token>" (no '_', '*', '~') using raw deflate level 9. */
 export function encodeBundle(bundle: QuizBundle): string {
   const envelope = buildEnvelope(bundle);
   const compressed = deflateSync(envelope, { level: 9 });
-  return `v1.${encodeBase64Url(compressed)}`;
+  return `v2.${encodeWhatsappSafe(encodeBase64Url(compressed))}`;
 }
 
-/** Decode "#v1.<b64>", "v1.<b64>", "?d=<b64>", or bare "<b64>" back into a QuizBundle. */
+/** Decode "#v2.<tok>", "#v1.<b64>", "?d=<b64>", or bare "<b64>" back into a QuizBundle. */
 export function decodeBundle(hashOrPayload: string): QuizBundle {
-  const token = extractEncodedToken(hashOrPayload);
-  const compressed = decodeBase64Url(token);
+  const { version, token } = extractEncodedToken(hashOrPayload);
+  const b64Token = version === 'v2' ? decodeWhatsappSafe(token) : token;
+  const compressed = decodeBase64Url(b64Token);
 
   let raw: Uint8Array;
   try {

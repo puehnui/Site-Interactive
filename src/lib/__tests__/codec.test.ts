@@ -17,14 +17,16 @@ describe('codec', () => {
     };
 
     const encoded = encodeBundle(bundle);
-    expect(encoded).toMatch(/^v1\.[A-Za-z0-9\-_]+$/);
+    expect(encoded).toMatch(/^v2\.[A-Za-z0-9-]+$/);
+    expect(encoded).not.toContain('_');
+    expect(encoded).not.toContain('*');
+    expect(encoded).not.toContain('~');
+    expect(encoded).not.toContain('--');
+    expect(encoded.endsWith('-')).toBe(false);
     expect(encoded).not.toContain('=');
 
     expect(decodeBundle(encoded)).toEqual(bundle);
     expect(decodeBundle(`#${encoded}`)).toEqual(bundle);
-    expect(decodeBundle(encoded.slice(3))).toEqual(bundle);
-    expect(decodeBundle(`?d=${encoded.slice(3)}`)).toEqual(bundle);
-    expect(decodeBundle(`https://example.github.io/quiz/?d=${encoded.slice(3)}`)).toEqual(bundle);
     expect(decodeBundle(`https://example.github.io/quiz/#${encoded}`)).toEqual(bundle);
   });
 
@@ -39,14 +41,24 @@ describe('codec', () => {
     expect(decodeBundle(`#${encoded}`)).toEqual(bundle);
   });
 
-  it('uses exact P and S plaintext envelopes before raw deflate', () => {
+  it('decodes legacy v1 and bare base64url payloads and unescapes consecutive -/_ cleanly', () => {
     const pair: QuizBundle = {
       kind: 'pair',
       questionsMd: 'שלום',
       solutionsMd: 'עולם',
     };
     const encodedPair = encodeBundle(pair);
-    const b64 = encodedPair.slice(3).replace(/-/g, '+').replace(/_/g, '/');
+    expect(encodedPair.startsWith('v2.')).toBe(true);
+    expect(encodedPair).not.toContain('_');
+
+    // Construct legacy v1 equivalent from v2 token
+    const v1Token = encodedPair.slice(3).replace(/-([ab])/g, (_, ch) => (ch === 'a' ? '-' : '_'));
+    expect(decodeBundle(`v1.${v1Token}`)).toEqual(pair);
+    expect(decodeBundle(`#v1.${v1Token}`)).toEqual(pair);
+    expect(decodeBundle(v1Token)).toEqual(pair);
+    expect(decodeBundle(`?d=${v1Token}`)).toEqual(pair);
+
+    const b64 = v1Token.replace(/-/g, '+').replace(/_/g, '/');
     const pad = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
     const compressed = Uint8Array.from(atob(pad), (c) => c.charCodeAt(0));
     const envelope = new TextDecoder().decode(inflateSync(compressed));
@@ -74,9 +86,13 @@ describe('codec', () => {
 
   it('throws descriptive errors on invalid or corrupted payloads', () => {
     expect(() => decodeBundle('')).toThrow(/empty/i);
-    expect(() => decodeBundle('v2.abc')).toThrow(/version/i);
+    expect(() => decodeBundle('v3.abc')).toThrow(/version/i);
+    expect(() => decodeBundle('v2.abc_def')).toThrow(/invalid character/i);
+    expect(() => decodeBundle('v2.abc-c')).toThrow(/escape/i);
+    expect(() => decodeBundle('v2.abc-')).toThrow(/escape/i);
     expect(() => decodeBundle('v1.not*valid!chars')).toThrow(/base64url/i);
     expect(() => decodeBundle('v1.AAAA')).toThrow(/corrupted|decompress/i);
+    expect(() => decodeBundle('v2.AAAA')).toThrow(/corrupted|decompress/i);
   });
 
   it('computes deterministic 12-char hex quiz IDs', () => {

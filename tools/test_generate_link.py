@@ -40,14 +40,14 @@ class CodecTests(unittest.TestCase):
         s_md = "### פתרון\n**תשובה נכונה: 1**\n"
 
         payload = generate_link.encode_pair(q_md, s_md)
-        self.assertTrue(payload.startswith("v1."))
-        self.assertNotIn("=", payload)
-        self.assertNotIn("+", payload)
-        self.assertNotIn("/", payload)
+        self.assertTrue(payload.startswith("v2."))
+        for forbidden in ("=", "+", "/", "_", "*", "~", "--"):
+            self.assertNotIn(forbidden, payload)
+        self.assertFalse(payload.endswith("-"))
 
         # Verify exact envelope bytes match the spec:
         # P\n<utf8_byte_len_of_questions_md>\n<questions_md_utf8><solutions_md_utf8>
-        token = payload[3:]
+        token = generate_link._unescape_whatsapp_safe(payload[3:])
         padded = token + ("=" * ((-len(token)) % 4))
         compressed = base64.urlsafe_b64decode(padded)
         envelope = zlib.decompress(compressed, -15)
@@ -65,10 +65,11 @@ class CodecTests(unittest.TestCase):
     def test_encode_single_wire_format_and_round_trip(self) -> None:
         combined_md = "# Combined Quiz\n\n### Question 1\nProve $2^n > n$.\n"
         payload = generate_link.encode_single(combined_md)
-        self.assertTrue(payload.startswith("v1."))
-        self.assertNotIn("=", payload)
+        self.assertTrue(payload.startswith("v2."))
+        for forbidden in ("=", "+", "/", "_", "*", "~", "--"):
+            self.assertNotIn(forbidden, payload)
 
-        token = payload[3:]
+        token = generate_link._unescape_whatsapp_safe(payload[3:])
         padded = token + ("=" * ((-len(token)) % 4))
         envelope = zlib.decompress(base64.urlsafe_b64decode(padded), -15)
         self.assertEqual(envelope, b"S\n" + combined_md.encode("utf-8"))
@@ -82,15 +83,18 @@ class CodecTests(unittest.TestCase):
         q_md = "Q: שלום"
         s_md = "S: פתרון"
         payload = generate_link.encode_pair(q_md, s_md)
-        bare = payload[3:]
+        bare_v1 = generate_link._unescape_whatsapp_safe(payload[3:])
 
         variants = [
             payload,
             f"#{payload}",
-            bare,
-            f"?d={bare}",
             f"https://example.github.io/quiz/#{payload}",
-            f"https://example.github.io/quiz/?d={bare}",
+            f"v1.{bare_v1}",
+            f"#v1.{bare_v1}",
+            bare_v1,
+            f"?d={bare_v1}",
+            f"https://example.github.io/quiz/#v1.{bare_v1}",
+            f"https://example.github.io/quiz/?d={bare_v1}",
         ]
         for variant in variants:
             with self.subTest(variant=variant):
@@ -104,8 +108,12 @@ class CodecTests(unittest.TestCase):
             "",
             "   ",
             "#",
-            "#v2.abc123",
+            "#v3.abc123",
             "v9.abc123",
+            "v2.",
+            "v2.abc_def",
+            "v2.abc-c",
+            "v2.abc-",
             "v1.",
             "v1.not*valid*b64!",
             "v1.a",  # invalid base64 length mod 4 == 1
@@ -262,7 +270,7 @@ class DiscoveryAndCliTests(unittest.TestCase):
 
             self.assertEqual(rc, 0)
             out_url = stdout_buf.getvalue().strip()
-            self.assertTrue(out_url.startswith("https://demo.github.io/quiz/#v1."))
+            self.assertTrue(out_url.startswith("https://demo.github.io/quiz/#v2."))
             mock_copy.assert_called_once_with(out_url)
             mock_open.assert_called_once_with(out_url)
 
@@ -364,12 +372,12 @@ class DiscoveryAndCliTests(unittest.TestCase):
             self.assertIn('dir="ltr"', html_text)
             self.assertNotIn("<script>alert(1)</script>", html_text)
             self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html_text)
-            self.assertIn("https://example.github.io/site/#v1.", html_text)
+            self.assertIn("https://example.github.io/site/#v2.", html_text)
 
             md_text = md_out.read_text(encoding="utf-8")
             self.assertIn("`01_Hebrew_Quiz`", md_text)
             self.assertIn("`02_English_Single`", md_text)
-            self.assertIn("[Open Quiz](https://example.github.io/site/#v1.", md_text)
+            self.assertIn("[Open Quiz](https://example.github.io/site/#v2.", md_text)
 
 
 @unittest.skipUnless(
@@ -393,6 +401,9 @@ class RealPracticeSessionsTests(unittest.TestCase):
                 q_md = q_path.read_bytes().decode("utf-8")
                 s_md = s_path.read_bytes().decode("utf-8")
                 payload = generate_link.encode_pair(q_md, s_md)
+                self.assertTrue(payload.startswith("v2."))
+                for forbidden in ("_", "*", "~", "--", "=", "+", "/"):
+                    self.assertNotIn(forbidden, payload)
                 decoded = generate_link.decode_payload(payload)
 
                 self.assertEqual(decoded.kind, "pair")

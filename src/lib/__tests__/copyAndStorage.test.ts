@@ -100,19 +100,19 @@ describe('storage', () => {
       ...DEFAULT_SETTINGS,
       theme: 'dark',
       shuffleOptions: true,
-      textFont: 'heebo',
+      textFont: 'ibm-plex',
       mathFont: 'stix-two',
     });
     expect(loadSettings().theme).toBe('dark');
     expect(loadSettings().shuffleOptions).toBe(true);
-    expect(loadSettings().textFont).toBe('heebo');
+    expect(loadSettings().textFont).toBe('ibm-plex');
     expect(loadSettings().mathFont).toBe('stix-two');
 
     localStorage.setItem(
       'iqs:settings',
       JSON.stringify({ textFont: 'unknown-font', mathFont: 'unknown-math' })
     );
-    expect(loadSettings().textFont).toBe('ibm-plex');
+    expect(loadSettings().textFont).toBe('heebo');
     expect(loadSettings().mathFont).toBe('computer-modern');
 
     const progress = createEmptyProgress('quiz-abc');
